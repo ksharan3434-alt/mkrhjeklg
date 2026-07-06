@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScienWorld App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: #050214;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        /* 1. Cinematic Splash Screen Component Styles with Portal/Tunnel Zoom Effect */
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #050214;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            /* Smooth transitions for splash container fade out */
+            transition: opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1), visibility 0.8s;
+        }
+        
+        .splash-logo {
+            width: 120px;
+            height: 120px;
+            object-fit: contain;
+            border-radius: 50%;
+            opacity: 0;
+            transform: scale(0.3);
+            /* Initial entry animation */
+            animation: logoIntro 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            box-shadow: 0 0 30px rgba(153, 81, 224, 0.3);
+            /* Transition for the mind-blowing zoom-in tunnel exit effect */
+            transition: transform 0.8s cubic-bezier(0.7, 0, 0.3, 1), opacity 0.6s ease-in;
+        }
+        
+        .splash-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 20px;
+            letter-spacing: 1px;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 1s ease-out 0.6s forwards;
+            transition: opacity 0.4s ease-in, transform 0.4s ease-in;
+        }
+        .splash-title span {
+            color: #9b51e0;
+        }
+
+        /* Exit Trigger Classes via JS */
+        .splash-screen.exit-active .splash-logo {
+            transform: scale(60); /* Extreme zoom-in to look like entering inside the logo */
+            opacity: 0;
+        }
+        .splash-screen.exit-active .splash-title {
+            opacity: 0;
+            transform: translateY(-20px) scale(0.9);
+        }
+
+        @keyframes logoIntro {
+            0% { opacity: 0; transform: scale(0.3) rotate(-15deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 2. Primary Mobile Container Layout */
+        .mobile-container {
+            width: 440px; 
+            max-width: 100%; 
+            height: 100vh; 
+            background: url('bg.png') no-repeat center center;
+            background-size: cover; 
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            
+            /* Powerful Smooth Hidden Scrollbar Setup */
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 24px 24px;
+            scrollbar-width: none; 
+            -ms-overflow-style: none; 
+            display: flex;
+            flex-direction: column;
+            
+            /* Hidden initially, pops up smoothly when splash zooms in */
+            opacity: 0;
+            transform: scale(1.05); 
+            transition: opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1), transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        
+        .mobile-container.app-loaded {
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        .mobile-container::-webkit-scrollbar {
+            display: none; 
+        }
+
+        /* Top Navigation */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+            flex-shrink: 0;
+        }
+        .back-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: white;
+            width: 38px;
+            height: 38px;
+            border-radius: 50px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Language Dropdown Selector Components */
+        .lang-container {
+            position: relative;
+        }
+        .lang-selector {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            user-select: none;
+        }
+        .lang-dropdown {
+            position: absolute;
+            top: 38px;
+            right: 0;
+            background: #1a1531;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            width: 110px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+            display: none;
+            z-index: 20;
+            overflow: hidden;
+        }
+        .lang-dropdown div {
+            padding: 10px 14px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .lang-dropdown div:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* App Main Branding Vitals */
+        .branding {
+            text-align: center;
+            margin-top: 15px;
+            flex-shrink: 0;
+        }
+        .app-logo {
+            width: 70px;
+            height: 70px;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+        .brand-name {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .brand-name span {
+            color: #9b51e0;
+        }
+        .tagline {
+            font-size: 12px;
+            color: #a5a2bb;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        .welcome-section {
+            text-align: center;
+            margin-top: 15px;
+            flex-shrink: 0;
+        }
+        .welcome-section h2 {
+            font-size: 24px;
+        }
+        .welcome-section p {
+            font-size: 13px;
+            color: #a5a2bb;
+            margin-top: 4px;
+        }
+
+        /* Feature Badges Dashboard View Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 14px 8px;
+            margin-top: 18px;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .feature-item {
+            text-align: center;
+        }
+        .icon-wrap {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 6px auto;
+            font-size: 15px;
+        }
+        .feature-item h3 {
+            font-size: 10px;
+            font-weight: 600;
+        }
+        .feature-item p {
+            font-size: 8px;
+            color: #8b88a5;
+            margin-top: 2px;
+        }
+        .purple { background: rgba(155, 81, 224, 0.15); color: #af73e6; }
+        .blue { background: rgba(47, 128, 237, 0.15); color: #569aff; }
+        .green { background: rgba(39, 174, 96, 0.15); color: #4cd97b; }
+        .gold { background: rgba(242, 153, 74, 0.15); color: #f4b06e; }
+
+        /* Form Card Structure */
+        .login-card {
+            background: linear-gradient(180deg, rgba(31, 21, 57, 0.65) 0%, rgba(13, 9, 31, 0.9) 100%);
+            border: 1px solid rgba(138, 92, 246, 0.25);
+            border-radius: 24px;
+            padding: 24px;
+            margin-top: 18px;
+            backdrop-filter: blur(12px);
+            margin-bottom: 50px; 
+        }
+        .login-card h3 {
+            font-size: 18px;
+        }
+        .login-card .subtitle {
+            font-size: 13px;
+            color: #8b88a5;
+            margin-bottom: 16px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            color: #cfcde1;
+            margin-bottom: 6px;
+        }
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+        }
+        .forgot-pass {
+            font-size: 12px;
+            color: #7b61ff;
+            text-decoration: none;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .input-wrapper input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 13px 42px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .input-wrapper input:focus {
+            border-color: #7b61ff;
+        }
+        .prefix-icon {
+            position: absolute;
+            left: 15px;
+            color: #6c6984;
+        }
+        .suffix-icon {
+            position: absolute;
+            right: 15px;
+            color: #6c6984;
+            cursor: pointer;
+        }
+
+        .form-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            margin-bottom: 20px;
+        }
+        .remember-me {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            color: #a5a2bb;
+        }
+        .remember-me input { display: none; }
+        .checkmark {
+            width: 17px;
+            height: 17px;
+            border: 1.5px solid #7b61ff;
+            border-radius: 4px;
+            margin-right: 7px;
+            display: inline-block;
+            position: relative;
+        }
+        .remember-me input:checked + .checkmark {
+            background: #7b61ff;
+        }
+        .remember-me input:checked + .checkmark::after {
+            content: "✓";
+            position: absolute;
+            color: white;
+            font-size: 11px;
+            left: 3px;
+            top: -1px;
+        }
+        .otp-link {
+            color: #a5a2bb;
+            text-decoration: none;
+        }
+
+        /* Submission System Action Controls */
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(90deg, #7b61ff 0%, #0057ff 100%);
+            border: none;
+            padding: 14px;
+            border-radius: 14px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            position: relative;
+            min-height: 50px;
+        }
+        .btn-content {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .submit-btn i.btn-arrow {
+            background: rgba(255, 255, 255, 0.2);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Dot Matrix Active Loader UI */
+        .dot-loader {
+            display: none;
+            align-items: center;
+            gap: 5px;
+        }
+        .dot-loader span {
+            width: 7px;
+            height: 7px;
+            background-color: white;
+            border-radius: 50%;
+            display: inline-block;
+            animation: dotFlashing 1.4s infinite linear;
+        }
+        .dot-loader span:nth-child(2) { animation-delay: 0.2s; }
+        .dot-loader span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes dotFlashing {
+            0% { opacity: 0.2; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+            100% { opacity: 0.2; transform: scale(0.8); }
+        }
+
+        .divider {
+            text-align: center;
+            margin: 18px 0;
+            position: relative;
+        }
+        .divider::before {
+            content: "";
+            position: absolute;
+            left: 0; top: 50%; width: 100%; height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .divider span {
+            background: #110b24;
+            padding: 0 10px;
+            font-size: 12px;
+            color: #6c6984;
+            position: relative;
+        }
+        .continue-text {
+            text-align: center;
+            font-size: 12px;
+            color: #6c6984;
+            margin-bottom: 14px;
+        }
+
+        .social-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+        .social-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            height: 46px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .social-btn img {
+            width: 22px;
+            height: 22px;
+        }
+
+        .signup-prompt {
+            text-align: center;
+            font-size: 13px;
+            color: #a5a2bb;
+            margin-top: 22px;
+        }
+        .signup-prompt a {
+            color: #7b61ff;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        /* Overlay Layout Scenes trackers */
+        .custom-alert {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+        .alert-box {
+            background: #1a1531;
+            border: 1px solid rgba(255,255,255,0.1);
+            width: 80%;
+            padding: 22px;
+            border-radius: 16px;
+            text-align: center;
+        }
+        .alert-icon {
+            font-size: 34px;
+            color: #ff4d4d;
+            margin-bottom: 10px;
+        }
+        .alert-box h4 { font-size: 17px; margin-bottom: 6px; }
+        .alert-box p { font-size: 13px; color: #a5a2bb; margin-bottom: 16px; }
+        .alert-box button {
+            background: #7b61ff; border: none; color: white;
+            padding: 8px 26px; border-radius: 8px; cursor: pointer;
+            font-size: 13px;
+        }
+
+        .home-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #090616;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 90;
+        }
+        .loader-content { text-align: center; font-size: 15px; color: #7b61ff; }
+        .loader-content i { font-size: 32px; margin-bottom: 10px; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="splash-screen" id="splashScreen">
+        <img src="logo.png" alt="Logo" class="splash-logo">
+        <h1 class="splash-title">Scien<span>World</span></h1>
+    </div>
+
+    <div class="mobile-container" id="scrollContainer">
+        
+        <div class="top-nav">
+            <button class="back-btn" id="backNavBtn"><i class="fas fa-chevron-left"></i></button>
+            <div class="lang-container">
+                <div class="lang-selector" id="langSelector">
+                    <i class="fas fa-globe"></i> <span id="currentLangTxt">English</span> <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="lang-dropdown" id="langDropdown">
+                    <div data-lang="en">English</div>
+                    <div data-lang="hi">Hindi</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="branding">
+            <img src="logo.png" alt="Logo" class="app-logo">
+            <h1 class="brand-name">Scien<span>World</span></h1>
+            <p class="tagline" id="taglineTxt">Learn • Practice • Achieve</p>
+        </div>
+
+        <div class="welcome-section">
+            <h2 id="welcomeTitle">Welcome Back! 👋</h2>
+            <p id="welcomeSubtitle">Login to continue your learning journey</p>
+        </div>
+
+        <div class="features-grid">
+            <div class="feature-item">
+                <div class="icon-wrap purple"><i class="fas fa-graduation-cap"></i></div>
+                <h3 id="feat1">Live Classes</h3>
+                <p id="feat1Sub">Interactive & Fun</p>
+            </div>
+            <div class="feature-item">
+                <div class="icon-wrap blue"><i class="fas fa-brain"></i></div>
+                <h3 id="feat2">AI Doubt</h3>
+                <p id="feat2Sub">24x7 Support</p>
+            </div>
+            <div class="feature-item">
+                <div class="icon-wrap green"><i class="fas fa-chart-bar"></i></div>
+                <h3 id="feat3">Progress</h3>
+                <p id="feat3Sub">Learn Smarter</p>
+            </div>
+            <div class="feature-item">
+                <div class="icon-wrap gold"><i class="fas fa-trophy"></i></div>
+                <h3 id="feat4">Goals</h3>
+                <p id="feat4Sub">Be Your Best</p>
+            </div>
+        </div>
+
+        <div class="login-card">
+            <h3 id="cardTitle">Login to your account</h3>
+            <p class="subtitle" id="cardSubtitle">Enter your details to access your account</p>
+
+            <form id="loginForm">
+                <div class="input-group">
+                    <label id="emailLabel">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="far fa-envelope prefix-icon"></i>
+                        <input type="email" id="email" placeholder="Enter your email" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <div class="label-row">
+                        <label id="passLabel">Password</label>
+                        <a href="#" class="forgot-pass" id="forgotPassTxt">Forgot Password?</a>
+                    </div>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock prefix-icon"></i>
+                        <input type="password" id="password" placeholder="Enter your password" required>
+                        <i class="far fa-eye suffix-icon" id="togglePassword"></i>
+                    </div>
+                </div>
+
+                <div class="form-options">
+                    <label class="remember-me">
+                        <input type="checkbox" id="rememberMe">
+                        <span class="checkmark"></span>
+                        <span id="rememberTxt">Remember me</span>
+                    </label>
+                    <a href="#" class="otp-link" id="otpTxt">Use OTP instead</a>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    <div class="btn-content" id="btnContent">
+                        <span id="loginBtnTxt">Login Securely</span>
+                        <i class="fas fa-arrow-right btn-arrow"></i>
+                    </div>
+                    <div class="dot-loader" id="dotLoader">
+                        <span></span><span></span><span></span>
+                    </div>
+                </button>
+            </form>
+
+            <form id="signupForm" class="hidden">
+                <div class="input-group">
+                    <label id="nameLabel">Full Name</label>
+                    <div class="input-wrapper">
+                        <i class="far fa-user prefix-icon"></i>
+                        <input type="text" id="signupName" placeholder="Enter your full name" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label id="signupEmailLabel">Email Address</label>
+                    <div class="input-wrapper">
+                        <i class="far fa-envelope prefix-icon"></i>
+                        <input type="email" id="signupEmail" placeholder="Enter your email" required>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label id="signupPassLabel">Password</label>
+                    <div class="input-wrapper">
+                        <i class="fas fa-lock prefix-icon"></i>
+                        <input type="password" id="signupPassword" placeholder="Create strong password" required>
+                        <i class="far fa-eye suffix-icon" id="toggleSignupPassword"></i>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="signupSubmitBtn" style="margin-top: 10px;">
+                    <div class="btn-content" id="signupBtnContent">
+                        <span id="signupBtnTxt">Create Account</span>
+                        <i class="fas fa-arrow-right btn-arrow"></i>
+                    </div>
+                    <div class="dot-loader" id="signupDotLoader">
+                        <span></span><span></span><span></span>
+                    </div>
+                </button>
+            </form>
+
+            <div class="divider"><span>OR</span></div>
+            <p class="continue-text" id="continueTxt">Continue with</p>
+
+            <div class="social-grid">
+                <button class="social-btn"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" alt="Google"></button>
+                <button class="social-btn"><img src="https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg" style="filter: invert(1);" alt="Apple"></button>
+                <button class="social-btn"><img src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" alt="Microsoft"></button>
+                <button class="social-btn"><i class="fas fa-shield-alt" style="color: #2f80ed; font-size: 20px;"></i></button>
+            </div>
+
+            <p class="signup-prompt" id="switchPrompt">Don’t have an account? <a href="#" id="switchToSignup">Create Account <i class="fas fa-chevron-right"></i></a></p>
+        </div>
+
+        <div id="homeView" class="home-overlay hidden">
+            <div class="loader-content">
+                <i class="fas fa-circle-notch fa-spin"></i>
+                <p id="loadingWorkspaceTxt">Loading Workspace...</p>
+            </div>
+        </div>
+
+        <div id="customAlert" class="custom-alert hidden">
+            <div class="alert-box">
+                <div class="alert-icon" id="alertIcon"><i class="fas fa-exclamation-circle"></i></div>
+                <h4 id="alertTitle">Notification</h4>
+                <p id="alertMessage">Message</p>
+                <button id="closeAlertBtn">Okay</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+          apiKey: "AIzaSyDjER9j_n6EWXgp6oMAn47Zfr3NRjbgytk",
+          authDomain: "science-world-afcad.firebaseapp.com",
+          projectId: "science-world-afcad",
+          storageBucket: "science-world-afcad.firebasestorage.app",
+          messagingSenderId: "263039859433",
+          appId: "1:263039859433:web:1df84917e18989aa080e78",
+          measurementId: "G-8QVNXHD8WG"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        // Auto-routing engine check layer
+        window.addEventListener('DOMContentLoaded', () => {
+            // CRITICAL VERIFICATION: Agar logged in hai AUR batch purchased hai, toh sidhe student_home bhej do
+            if (localStorage.getItem("userLoggedIn") === "true" && localStorage.getItem("hasPurchasedAnyBatch") === "true") {
+                window.location.replace("student_home.html");
+                return;
+            }
+
+            // Splash Controller Dynamic Tunnel Zoom Transition Engine
+            setTimeout(() => {
+                const splash = document.getElementById('splashScreen');
+                const mainContainer = document.getElementById('scrollContainer');
+                
+                splash.classList.add('exit-active');
+                mainContainer.classList.add('app-loaded');
+                
+                setTimeout(() => {
+                    splash.style.opacity = '0';
+                    splash.style.visibility = 'hidden';
+                }, 750); 
+            }, 2200); 
+        });
+
+        // Language Translation Schema Mapping Objects
+        const languages = {
+            en: {
+                langName: "English",
+                tagline: "Learn • Practice • Achieve",
+                welcomeTitleLogin: "Welcome Back! 👋",
+                welcomeSubLogin: "Login to continue your learning journey",
+                welcomeTitleSignup: "Join Us! 🚀",
+                welcomeSubSignup: "Create an account to start learning",
+                feat1: "Live Classes", feat1Sub: "Interactive & Fun",
+                feat2: "AI Doubt", feat2Sub: "24x7 Support",
+                feat3: "Progress", feat3Sub: "Learn Smarter",
+                feat4: "Goals", feat4Sub: "Be Your Best",
+                cardTitleLogin: "Login to your account",
+                cardTitleSignup: "Register New Account",
+                cardSubLogin: "Enter your details to access your account",
+                cardSubSignup: "Fill the details below to secure your workspace",
+                name: "Full Name",
+                email: "Email Address",
+                pass: "Password",
+                forgot: "Forgot Password?",
+                remember: "Remember me",
+                otp: "Use OTP instead",
+                loginBtn: "Login Securely",
+                signupBtn: "Create Account",
+                continue: "Continue with",
+                promptToSignup: "Don’t have an account? Create Account",
+                promptToLogin: "Already have an account? Login Securely",
+                loadingWS: "Loading Workspace..."
+            },
+            hi: {
+                langName: "Hindi",
+                tagline: "सीखें • अभ्यास करें • सफल हों",
+                welcomeTitleLogin: "स्वागत है! 👋",
+                welcomeSubLogin: "अपनी पढ़ाई की यात्रा जारी रखने के लिए लॉगिन करें",
+                welcomeTitleSignup: "शामिल हों! 🚀",
+                welcomeSubSignup: "सीखना शुरू करने के लिए एक खाता बनाएं",
+                feat1: "लाइव क्लासेस", feat1Sub: "इंटरैक्टिव और मजेदार",
+                feat2: "AI डाउट सॉल्वर", feat2Sub: "24x7 सहायता",
+                feat3: "प्रगति ट्रैक", feat3Sub: "स्मार्ट सीखें",
+                feat4: "लक्ष्य हासिल", feat4Sub: "सर्वश्रेष्ठ बनें",
+                cardTitleLogin: "अपने खाते में लॉगिन करें",
+                cardTitleSignup: "नया खाता पंजीकृत करें",
+                cardSubLogin: "अपने खाते तक पहुंचने के लिए विवरण दर्ज करें",
+                cardSubSignup: "वर्कस्पेस को सुरक्षित करने के लिए नीचे विवरण भरें",
+                name: "पूरा नाम",
+                email: "ईमेल पता",
+                pass: "पासवर्ड",
+                forgot: "पासवर्ड भूल गए?",
+                remember: "मुझे याद रखें",
+                otp: "इसके बजाय OTP का उपयोग करें",
+                loginBtn: "सुरक्षित लॉगिन करें",
+                signupBtn: "खाता बनाएं",
+                continue: "इसके साथ जारी रखें",
+                promptToSignup: "खाता नहीं है? खाता बनाएं",
+                promptToLogin: "पहले से खाता है? लॉगिन करें",
+                loadingWS: "वर्कस्पेस लोड हो रहा है..."
+            }
+        };
+
+        let currentMode = "login";
+
+        // DOM elements linking tracking maps
+        const loginForm = document.getElementById('loginForm');
+        const signupForm = document.getElementById('signupForm');
+        const togglePassword = document.getElementById('togglePassword');
+        const toggleSignupPassword = document.getElementById('toggleSignupPassword');
+        const passwordInput = document.getElementById('password');
+        const signupPasswordInput = document.getElementById('signupPassword');
+        
+        const submitBtn = document.getElementById('submitBtn');
+        const btnContent = document.getElementById('btnContent');
+        const dotLoader = document.getElementById('dotLoader');
+
+        const signupSubmitBtn = document.getElementById('signupSubmitBtn');
+        const signupBtnContent = document.getElementById('signupBtnContent');
+        const signupDotLoader = document.getElementById('signupDotLoader');
+
+        const customAlert = document.getElementById('customAlert');
+        const closeAlertBtn = document.getElementById('closeAlertBtn');
+        const homeView = document.getElementById('homeView');
+        
+        const langSelector = document.getElementById('langSelector');
+        const langDropdown = document.getElementById('langDropdown');
+        const currentLangTxt = document.getElementById('currentLangTxt');
+        
+        const switchPrompt = document.getElementById('switchPrompt');
+        const backNavBtn = document.getElementById('backNavBtn');
+
+        // Language Layout Application Renderer Engine
+        function applyLanguage(lang) {
+            localStorage.setItem('scienworld_lang', lang);
+            currentLangTxt.innerText = languages[lang].langName;
+
+            document.getElementById('taglineTxt').innerText = languages[lang].tagline;
+            document.getElementById('feat1').innerText = languages[lang].feat1;
+            document.getElementById('feat1Sub').innerText = languages[lang].feat1Sub;
+            document.getElementById('feat2').innerText = languages[lang].feat2;
+            document.getElementById('feat2Sub').innerText = languages[lang].feat2Sub;
+            document.getElementById('feat3').innerText = languages[lang].feat3;
+            document.getElementById('feat3Sub').innerText = languages[lang].feat3Sub;
+            document.getElementById('feat4').innerText = languages[lang].feat4;
+            document.getElementById('feat4Sub').innerText = languages[lang].feat4Sub;
+            document.getElementById('nameLabel').innerText = languages[lang].name;
+            document.getElementById('emailLabel').innerText = languages[lang].email;
+            document.getElementById('signupEmailLabel').innerText = languages[lang].email;
+            document.getElementById('passLabel').innerText = languages[lang].pass;
+            document.getElementById('signupPassLabel').innerText = languages[lang].pass;
+            document.getElementById('forgotPassTxt').innerText = languages[lang].forgot;
+            document.getElementById('rememberTxt').innerText = languages[lang].remember;
+            document.getElementById('otpTxt').innerText = languages[lang].otp;
+            document.getElementById('loginBtnTxt').innerText = languages[lang].loginBtn;
+            document.getElementById('signupBtnTxt').innerText = languages[lang].signupBtn;
+            document.getElementById('continueTxt').innerText = languages[lang].continue;
+            document.getElementById('loadingWorkspaceTxt').innerText = languages[lang].loadingWS;
+
+            if (currentMode === "login") {
+                document.getElementById('welcomeTitle').innerText = languages[lang].welcomeTitleLogin;
+                document.getElementById('welcomeSubtitle').innerText = languages[lang].welcomeSubLogin;
+                document.getElementById('cardTitle').innerText = languages[lang].cardTitleLogin;
+                document.getElementById('cardSubtitle').innerText = languages[lang].cardSubLogin;
+                switchPrompt.innerHTML = `${languages[lang].promptToSignup.split('?')[0]}? <a href="#" id="switchToSignup">${languages[lang].promptToSignup.split('?')[1]} <i class="fas fa-chevron-right"></i></a>`;
+                bindToggleEvents();
+            } else {
+                document.getElementById('welcomeTitle').innerText = languages[lang].welcomeTitleSignup;
+                document.getElementById('welcomeSubtitle').innerText = languages[lang].welcomeSubSignup;
+                document.getElementById('cardTitle').innerText = languages[lang].cardTitleSignup;
+                document.getElementById('cardSubtitle').innerText = languages[lang].cardSubSignup;
+                switchPrompt.innerHTML = `${languages[lang].promptToLogin.split('?')[0]}? <a href="#" id="switchToLogin">${languages[lang].promptToLogin.split('?')[1]} <i class="fas fa-chevron-right"></i></a>`;
+                bindToggleEvents();
+            }
+        }
+
+        // View Mode Toggle Controller Link Configuration
+        function bindToggleEvents() {
+            const toSignup = document.getElementById('switchToSignup');
+            const toLogin = document.getElementById('switchToLogin');
+            const currentLang = localStorage.getItem('scienworld_lang') || 'en';
+
+            if(toSignup) {
+                toSignup.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    currentMode = "signup";
+                    loginForm.classList.add('hidden');
+                    signupForm.classList.remove('hidden');
+                    applyLanguage(currentLang);
+                    document.getElementById('scrollContainer').scrollTop = 0;
+                });
+            }
+            if(toLogin) {
+                toLogin.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    currentMode = "login";
+                    signupForm.classList.add('hidden');
+                    loginForm.classList.remove('hidden');
+                    applyLanguage(currentLang);
+                    document.getElementById('scrollContainer').scrollTop = 0;
+                });
+            }
+        }
+
+        // Header Back-Action Routing Controllers
+        backNavBtn.addEventListener('click', () => {
+            if(currentMode === "signup") {
+                currentMode = "login";
+                signupForm.classList.add('hidden');
+                loginForm.classList.remove('hidden');
+                applyLanguage(localStorage.getItem('scienworld_lang') || 'en');
+            } else {
+                showAlert("Navigation", "Primary view matching layout context active.", true);
+            }
+        });
+
+        // Dropdown Menu Event Action Listeners
+        langSelector.addEventListener('click', (e) => {
+            e.stopPropagation();
+            langDropdown.style.display = langDropdown.style.display === 'block' ? 'none' : 'block';
+        });
+        document.addEventListener('click', () => { langDropdown.style.display = 'none'; });
+        langDropdown.querySelectorAll('div').forEach(opt => {
+            opt.addEventListener('click', (e) => {
+                applyLanguage(e.target.getAttribute('data-lang'));
+            });
+        });
+
+        applyLanguage(localStorage.getItem('scienworld_lang') || 'en');
+
+        // Text Fields Types Visibility Switches
+        togglePassword.addEventListener('click', () => {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            togglePassword.classList.toggle('fa-eye');
+            togglePassword.classList.toggle('fa-eye-slash');
+        });
+        toggleSignupPassword.addEventListener('click', () => {
+            const type = signupPasswordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            signupPasswordInput.setAttribute('type', type);
+            toggleSignupPassword.classList.toggle('fa-eye');
+            toggleSignupPassword.classList.toggle('fa-eye-slash');
+        });
+
+        // Popup Alerts Framework Rendering Actions
+        function showAlert(title, message, isSuccess = false) {
+            document.getElementById('alertTitle').innerText = title;
+            document.getElementById('alertMessage').innerText = message;
+            const iconContainer = document.getElementById('alertIcon');
+            iconContainer.innerHTML = isSuccess ? 
+                '<i class="fas fa-check-circle" style="color: #4cd97b;"></i>' : 
+                '<i class="fas fa-exclamation-circle" style="color: #ff4d4d;"></i>';
+            customAlert.classList.remove('hidden');
+        }
+        closeAlertBtn.addEventListener('click', () => { customAlert.classList.add('hidden'); });
+
+        // Firebase Submit Action: SIGN IN Handler Interceptor
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            btnContent.style.display = 'none';
+            dotLoader.style.display = 'flex';
+            submitBtn.disabled = true;
+
+            signInWithEmailAndPassword(auth, document.getElementById('email').value, passwordInput.value)
+                .then(() => {
+                    localStorage.setItem("userLoggedIn", "true");
+                    homeView.classList.remove('hidden');
+                    // Direct home.html par redirection fixed
+                    setTimeout(() => { window.location.href = "home.html"; }, 1500);
+                })
+                .catch((error) => {
+                    btnContent.style.display = 'flex';
+                    dotLoader.style.display = 'none';
+                    submitBtn.disabled = false;
+                    showAlert("Authentication Fail", "Incorrect credentials configuration setup.", false);
+                });
+        });
+
+        // Firebase Submit Action: SIGN UP Handler Interceptor
+        signupForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            signupBtnContent.style.display = 'none';
+            signupDotLoader.style.display = 'flex';
+            signupSubmitBtn.disabled = true;
+
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = signupPasswordInput.value;
+
+            createUserWithEmailAndPassword(auth, email, password)
+                .then(() => {
+                    localStorage.setItem("userLoggedIn", "true");
+                    signupBtnContent.style.display = 'flex';
+                    signupDotLoader.style.display = 'none';
+                    signupSubmitBtn.disabled = false;
+                    showAlert("Success 🎉", `Account successfully verified for ${name}!`, true);
+                    // Direct home.html par redirection fixed
+                    setTimeout(() => {
+                        homeView.classList.remove('hidden');
+                        window.location.href = "home.html";
+                    }, 1500);
+                })
+                .catch((error) => {
+                    signupBtnContent.style.display = 'flex';
+                    signupDotLoader.style.display = 'none';
+                    signupSubmitBtn.disabled = false;
+                    let msg = "Failed to compile registration structure.";
+                    if (error.code === 'auth/email-already-in-use') { msg = "Email data records match found."; }
+                    else if (error.code === 'auth/weak-password') { msg = "Password structure requirements must be 6 fields."; }
+                    showAlert("Registration Error", msg, false);
+                });
+        });
+    </script>
+</body>
+</html>

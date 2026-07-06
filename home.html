@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScienWorld - Batches</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        // 1. SECURITY & SESSION GUARD: Agar user signup/login karke nahi aaya hai, toh use login page par phenko
+        if (localStorage.getItem("userLoggedIn") !== "true") {
+            window.location.replace("index.html");
+        }
+
+        // 2. AUTO-SKIP ROUTINE: Agar bacche ne pehle se koi bhi batch kharid rakha hai, toh use ye page mat dikhao, direct Home kholo
+        if (localStorage.getItem("hasPurchasedAnyBatch") === "true") {
+            window.location.replace("student_home.html");
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background: #050214;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        /* Standardized Mobile View Container */
+        .mobile-container {
+            width: 440px;
+            max-width: 100%;
+            height: 100vh;
+            background: url('bg.png') no-repeat center center;
+            background-size: cover;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 24px 20px;
+            scrollbar-width: none;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .mobile-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Navbar Layout */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .menu-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        /* App Sliding Sidebar Layout Component */
+        .sidebar {
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 280px;
+            height: 100%;
+            background: linear-gradient(180deg, #100b26 0%, #090617 100%);
+            z-index: 1000;
+            transition: left 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            box-shadow: 10px 0 30px rgba(0,0,0,0.7);
+            border-right: 1px solid rgba(138, 92, 246, 0.2);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar.active {
+            left: 0;
+        }
+
+        .sidebar-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+            backdrop-filter: blur(2px);
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 40px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 20px;
+        }
+
+        .sidebar-logo {
+            width: 50px;
+            height: 50px;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+
+        .sidebar-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .sidebar-title span { color: #9b51e0; }
+
+        .menu-links {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            color: #cfcde1;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 500;
+            border-radius: 12px;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .menu-item:hover {
+            background: rgba(138, 92, 246, 0.15);
+            color: white;
+        }
+
+        .menu-item.logout {
+            margin-top: auto;
+            color: #ff4d4d;
+            background: rgba(255, 77, 77, 0.05);
+        }
+        .menu-item.logout:hover {
+            background: rgba(255, 77, 77, 0.15);
+        }
+
+        /* Institute Header Branding */
+        .header {
+            text-align: center;
+            margin-bottom: 22px;
+            background: linear-gradient(180deg, rgba(31, 21, 57, 0.8) 0%, rgba(13, 9, 31, 0.4) 100%);
+            padding: 18px;
+            border-radius: 18px;
+            border: 1px solid rgba(138, 92, 246, 0.25);
+            backdrop-filter: blur(10px);
+            position: relative;
+        }
+
+        .app-main-logo {
+            width: 65px;
+            height: 65px;
+            object-fit: contain;
+            margin-bottom: 10px;
+            border-radius: 50%;
+        }
+
+        .institute-title {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+        .institute-title span { color: #9b51e0; }
+
+        .managed-by {
+            font-size: 11px;
+            color: #f4b06e;
+            font-weight: 600;
+            background: rgba(242, 153, 74, 0.12);
+            padding: 4px 12px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 6px;
+            border: 1px solid rgba(242, 153, 74, 0.25);
+            letter-spacing: 0.5px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 10px 0 15px 4px;
+            color: #cfcde1;
+        }
+
+        /* Batch Card Framework Fixed for Images */
+        .batch-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+
+        .batch-card {
+            background: rgba(20, 15, 41, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 18px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        .batch-card:hover {
+            transform: translateY(-2px);
+            border-color: #7b61ff;
+        }
+
+        /* Continuous Block Wrapper for Img Tag to Prevent Collapsing */
+        .batch-cover-wrapper {
+            width: 100%;
+            height: 130px;
+            position: relative;
+            overflow: hidden;
+            display: block;
+            background: rgba(255, 255, 255, 0.03); /* Fallback */
+        }
+
+        .batch-cover-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Auto crop correctly */
+            display: block;
+        }
+
+        .batch-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(360deg, rgba(5, 2, 20, 0.95) 0%, rgba(5, 2, 20, 0.1) 100%);
+            z-index: 1;
+        }
+
+        .batch-info {
+            padding: 14px 16px;
+            position: relative;
+            margin-top: -30px;
+            z-index: 2;
+        }
+
+        .batch-name {
+            font-size: 19px;
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .batch-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .batch-type {
+            font-size: 11px;
+            color: #a5a2bb;
+            background: rgba(255,255,255,0.06);
+            padding: 3px 8px;
+            border-radius: 6px;
+        }
+
+        .batch-price {
+            font-size: 12px;
+            font-weight: 600;
+            color: #6c6984;
+            background: rgba(255, 255, 255, 0.04);
+            padding: 4px 10px;
+            border-radius: 8px;
+            border: 1px dashed rgba(255,255,255,0.1);
+        }
+
+        /* Dynamic Popup Modal Sheet Components */
+        .modal-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(5, 2, 20, 0.85);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: flex-end;
+            z-index: 100;
+        }
+
+        .modal-content {
+            width: 100%;
+            background: #120d2b;
+            border-top: 2px solid #7b61ff;
+            border-radius: 24px 24px 0 0;
+            padding: 24px;
+            max-height: 85%;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .close-modal {
+            background: rgba(255,255,255,0.08);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ai-details-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(138, 92, 246, 0.15);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 18px;
+        }
+
+        .ai-pitch {
+            font-size: 13px;
+            color: #cfcde1;
+            line-height: 1.5;
+            margin-bottom: 12px;
+        }
+
+        .feature-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #a5a2bb;
+            margin-bottom: 8px;
+        }
+
+        .feature-row i { color: #4cd97b; font-size: 14px; }
+
+        /* Custom Payment Mechanics */
+        .payment-options { margin: 18px 0; }
+
+        .pay-label {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 14px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .pay-label input { margin-right: 12px; accent-color: #7b61ff; }
+        .pay-label span { font-size: 14px; font-weight: 500; }
+        .pay-label i { margin-left: auto; font-size: 18px; color: #6c6984; }
+
+        /* Integrated In-App Coupon Input Box */
+        .coupon-field-wrap {
+            margin: 15px 0 20px 0;
+            display: none;
+        }
+
+        .coupon-field-wrap label {
+            display: block;
+            font-size: 13px;
+            color: #cfcde1;
+            margin-bottom: 6px;
+        }
+
+        .coupon-input-box {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 13px 16px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            text-transform: uppercase;
+        }
+        .coupon-input-box:focus { border-color: #7b61ff; }
+
+        .error-txt {
+            color: #ff4d4d;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        /* Call Alert Interfaces */
+        .alert-container { text-align: center; padding: 10px 5px; }
+        .warning-icon { font-size: 42px; color: #ff4d4d; margin-bottom: 12px; }
+        .alert-msg { font-size: 13.5px; color: #cfcde1; line-height: 1.5; margin-bottom: 20px; }
+        
+        .call-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(76, 217, 123, 0.15);
+            color: #4cd97b;
+            padding: 12px 20px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            border: 1px solid rgba(76, 217, 123, 0.3);
+            margin-bottom: 24px;
+        }
+
+        .action-btn {
+            width: 100%;
+            background: linear-gradient(90deg, #7b61ff 0%, #0057ff 100%);
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+        .done-btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); color: white; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+
+    <div class="mobile-container">
+        
+        <div class="sidebar" id="appSidebar">
+            <div class="sidebar-header">
+                <img src="logo.png" alt="ScienWorld Logo" class="sidebar-logo">
+                <div class="sidebar-title">Scien<span>World</span></div>
+            </div>
+            <div class="menu-links">
+                <div class="menu-item" onclick="handleMenuClick('Profile')"><i class="far fa-user-circle"></i> Profile Page</div>
+                <div class="menu-item" onclick="handleMenuClick('Support')"><i class="far fa-comment-dots"></i> Student Support</div>
+                <div class="menu-item logout" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i> Log Out</div>
+            </div>
+        </div>
+
+        <div class="navbar">
+            <button class="menu-btn" onclick="toggleSidebar(true)"><i class="fas fa-bars"></i></button>
+            <span style="font-size: 13px; color: #a5a2bb;"><i class="fas fa-user-graduate"></i> Student Portal</span>
+        </div>
+        
+        <div class="header">
+            <img src="logo.png" alt="ScienWorld Logo" class="app-main-logo">
+            <h1 class="institute-title">Scien<span>World</span></h1>
+            <div class="managed-by">Run & Managed by RK PHYSICS (15+ Yrs Exp)</div>
+        </div>
+
+        <h2 class="section-title">Available Batches</h2>
+
+        <div class="batch-list" id="batchContainer">
+            </div>
+
+    </div>
+
+    <div id="actionModal" class="modal-overlay hidden">
+        <div class="modal-content">
+            
+            <div id="detailsStep">
+                <div class="modal-header">
+                    <h3 class="modal-title" id="modalBatchTitle">Batch Name</h3>
+                    <button class="close-modal" onclick="closeModal()"><i class="fas fa-times"></i></button>
+                </div>
+                
+                <div class="ai-details-box">
+                    <p class="ai-pitch" id="modalBatchPitch"></p>
+                    <div class="feature-row"><i class="fas fa-book-open"></i> <span>Premium Offline Classroom Handouts & Notes</span></div>
+                    <div class="feature-row"><i class="fas fa-microscope"></i> <span>Weekly Offline Practice Sheets & Doubt Desks</span></div>
+                    <div class="feature-row"><i class="fas fa-certificate"></i> <span>Managed Under Strict Mentorship of RK Sir</span></div>
+                </div>
+
+                <button class="action-btn" onclick="goToPaymentStep()">Proceed to Purchase <i class="fas fa-arrow-right"></i></button>
+            </div>
+
+            <div id="paymentStep" class="hidden">
+                <div class="modal-header">
+                    <h3 class="modal-title">Checkout</h3>
+                    <button class="close-modal" onclick="closeModal()"><i class="fas fa-times"></i></button>
+                </div>
+
+                <div style="margin-bottom: 12px;">
+                    <span style="font-size: 12px; color: #a5a2bb;">Selected Batch Workspace:</span>
+                    <h4 id="checkoutBatchName" style="font-size: 16px; margin-top: 2px; color: #9b51e0;"></h4>
+                </div>
+
+                <div class="payment-options">
+                    <label class="pay-label" onclick="handlePaymentRadioChange('upi')">
+                        <input type="radio" name="payMethod" value="upi" id="upiRadio" checked>
+                        <span>Pay via UPI Gateway</span>
+                        <i class="fab fa-google-pay"></i>
+                    </label>
+                    <label class="pay-label" onclick="handlePaymentRadioChange('coupon')">
+                        <input type="radio" name="payMethod" value="coupon" id="couponRadio">
+                        <span>Redeem Coupon Code</span>
+                        <i class="fas fa-ticket-alt"></i>
+                    </label>
+                </div>
+
+                <div class="coupon-field-wrap" id="couponInputContainer">
+                    <label>Enter Institute Issued Coupon</label>
+                    <input type="text" id="inAppCouponInput" class="coupon-input-box" placeholder="e.g. RKPHYSICS15" oninput="hideCouponError()">
+                    <div class="error-txt" id="couponErrorMsg">Invalid coupon verification code sequence!</div>
+                </div>
+
+                <button class="action-btn" onclick="processPayment()">Verify & Activate Course <i class="fas fa-check-circle"></i></button>
+            </div>
+
+            <div id="upiAlertStep" class="hidden">
+                <div class="alert-container">
+                    <div class="warning-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                    <h3 style="font-size: 18px; margin-bottom: 8px;">UPI Currently Unavailable</h3>
+                    <p class="alert-msg">
+                        UPI is not currently in use, so try the coupon for payment. If you don't have the coupon, please contact the institute management office immediately.
+                    </p>
+                    
+                    <a href="tel:+917654137037" class="call-link">
+                        <i class="fas fa-phone-alt"></i> Call: +91 7654137037
+                    </a>
+
+                    <button class="action-btn done-btn" onclick="backToCouponSelection()">Done / Use Coupon Code</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const batchData = [
+            {
+                id: "11_jee",
+                name: "11th JEE",
+                cover: "11th_jee.png",
+                type: "IIT-JEE Advanced Physics Program",
+                pitch: "Develop rigorous conceptual grip over Mechanics, Vector Calculi, and Fluid Laws. Modeled strictly for high-speed offline computational target solutions under RK Physics team control."
+            },
+            {
+                id: "11_neet",
+                name: "11th NEET",
+                cover: "11th_neet.png",
+                type: "NEET Medical Excellence Batch",
+                pitch: "Highly refined physics lecture architecture focusing on theoretical clarity and formula mapping workflows. Built to scale your medical entrance scorecard under expert supervision."
+            },
+            {
+                id: "12th_a",
+                name: "12th A",
+                cover: "12th_a.png",
+                type: "Class 12th Board + Competitive Elite Track A",
+                pitch: "Dive deep into Electrostatics, Alternating Currents, and Modern physics. Balanced smoothly to secure top-tier marks in boards while locking competitive target models simultaneously."
+            },
+            {
+                id: "12th_b",
+                name: "12th B",
+                cover: "12th_b.png",
+                type: "Class 12th Regular Target Board Booster B",
+                pitch: "Syllabus tracking module constructed flawlessly for standard regular mastery. Contains offline revision sheets, regular tests, and intensive doubt processing classrooms."
+            },
+            {
+                id: "11_jee_neet",
+                name: "11th JEE+NEET",
+                cover: "11th_jee_neet.png",
+                type: "Integrated Foundation Core Module",
+                pitch: "The perfect foundation system providing twin channel advantages. Strengthens fundamental kinematics and physical laws to keep multiple professional streams accessible."
+            }
+        ];
+
+        const VALID_COUPONS = ["RKPHYSICS15", "SCIENWORLD99"];
+        let selectedBatch = null;
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('appSidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            if (open) {
+                sidebar.classList.add('active');
+                overlay.style.display = 'block';
+            } else {
+                sidebar.classList.remove('active');
+                overlay.style.display = 'none';
+            }
+        }
+
+        function handleMenuClick(page) {
+            toggleSidebar(false);
+            alert(`${page} space context triggered.`);
+        }
+
+        // 3. SECURE LOGOUT SYSTEM: Session wipe out clean lifecycle routine to index.html fixed
+        function handleLogout() {
+            localStorage.clear();
+            window.location.replace("index.html");
+        }
+
+        // Render Engine using direct <img> tag approach
+        function renderBatches() {
+            const container = document.getElementById('batchContainer');
+            container.innerHTML = "";
+
+            batchData.forEach(batch => {
+                const card = document.createElement('div');
+                card.className = "batch-card";
+                card.onclick = () => handleBatchSelection(batch);
+
+                card.innerHTML = `
+                    <div class="batch-cover-wrapper">
+                        <img src="${batch.cover}" alt="${batch.name}" class="batch-cover-img" onerror="this.src='https://via.placeholder.com/440x130/1a1531/ffffff?text=${encodeURIComponent(batch.name)}'">
+                        <div class="batch-overlay"></div>
+                    </div>
+                    <div class="batch-info">
+                        <div class="batch-name">${batch.name}</div>
+                        <div class="batch-meta">
+                            <span class="batch-type">${batch.type}</span>
+                            <span class="batch-price">Price: Admin Panel</span>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function handleBatchSelection(batch) {
+            selectedBatch = batch;
+            document.getElementById('modalBatchTitle').innerText = batch.name;
+            document.getElementById('modalBatchPitch').innerText = batch.pitch;
+            
+            document.getElementById('detailsStep').classList.remove('hidden');
+            document.getElementById('paymentStep').classList.add('hidden');
+            document.getElementById('upiAlertStep').classList.add('hidden');
+            document.getElementById('actionModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('actionModal').classList.add('hidden');
+        }
+
+        function goToPaymentStep() {
+            document.getElementById('checkoutBatchName').innerText = selectedBatch.name;
+            document.getElementById('detailsStep').classList.add('hidden');
+            document.getElementById('paymentStep').classList.remove('hidden');
+            document.getElementById('upiRadio').checked = true;
+            handlePaymentRadioChange('upi');
+        }
+
+        function handlePaymentRadioChange(mode) {
+            const inputWrap = document.getElementById('couponInputContainer');
+            if (mode === 'coupon') {
+                inputWrap.style.display = 'block';
+                document.getElementById('inAppCouponInput').focus();
+            } else {
+                inputWrap.style.display = 'none';
+                hideCouponError();
+            }
+        }
+
+        function hideCouponError() {
+            document.getElementById('couponErrorMsg').style.display = 'none';
+        }
+
+        function processPayment() {
+            const isCouponSelected = document.getElementById('couponRadio').checked;
+
+            if (!isCouponSelected) {
+                document.getElementById('paymentStep').classList.add('hidden');
+                document.getElementById('upiAlertStep').classList.remove('hidden');
+            } else {
+                const couponInput = document.getElementById('inAppCouponInput').value.trim().toUpperCase();
+                
+                if (VALID_COUPONS.includes(couponInput)) {
+                    // 4. BATCH PURCHASE STATE LOCK: Global flag write and dynamic routing bypass trigger
+                    localStorage.setItem("hasPurchasedAnyBatch", "true");
+                    closeModal();
+                    alert(`Verification Successful! ${selectedBatch.name} batch has been activated.`);
+                    window.location.replace("student_home.html");
+                } else {
+                    document.getElementById('couponErrorMsg').style.display = 'block';
+                }
+            }
+        }
+
+        function backToCouponSelection() {
+            document.getElementById('upiAlertStep').classList.add('hidden');
+            document.getElementById('paymentStep').classList.remove('hidden');
+            document.getElementById('couponRadio').checked = true;
+            handlePaymentRadioChange('coupon');
+        }
+
+        window.onload = renderBatches;
+    </script>
+</body>
+</html>
